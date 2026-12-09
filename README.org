@@ -12,6 +12,17 @@ each =jlcpcb/production_files/=). Silk / cosmetic artwork may still change;
 electrical intent for this spin is frozen. There is *no display on this version*
 (a screen is a later idea, not this revision).
 
+** Purple PCB manufacturing previews
+
+#+CAPTION: TX v1.0 purple PCB, JLCPCB component-placement render with USB-C power and analog line input.
+[[./docs/images/tx-purple-pcba-preview.png]]
+
+#+CAPTION: TX v1.0 purple PCB, JLCPCB top-side manufacturing preview showing routing and component footprints.
+[[./docs/images/tx-purple-pcb-layout-preview.png]]
+
+These are manufacturing previews, not photographs of assembled boards. The
+ESP32 module footprint is visible, but the module is not fitted in these renders.
+
 ** First project --- how this happened
 
 This is my first self-guided embedded systems project --- first firmware in C,
