@@ -285,6 +285,18 @@ Hand-fit / not on the fab BOM: ESP32 modules (=U2=), =ANT1= U.FL pigtails
 (both boards), RX dual-gang pot =VR1= (=PTN09S2-H10120K1A= --- DigiKey/Mouser;
 not on LCSC).
 
+** PCB layouts
+
+#+CAPTION: RX · v1.0 routed layout (KiCad)
+#+ATTR_HTML: :width 900 :style display:block;margin-left:auto;margin-right:auto;
+#+ATTR_LATEX: :width \linewidth :center t
+[[./docs/images/rx-pcb-layout.png]]
+
+#+CAPTION: TX · v1.0 manufacturing layout (JLCPCB)
+#+ATTR_HTML: :width 900 :style display:block;margin-left:auto;margin-right:auto;
+#+ATTR_LATEX: :width \linewidth :center t
+[[./docs/images/tx-purple-pcb-layout-preview.png]]
+
 ** Hardware (RX 1.0 KiCad)
 
 Hierarchical sheets, in signal order:
@@ -295,11 +307,6 @@ Hierarchical sheets, in signal order:
 4. =vol_ctrl= --- dual-gang log pot + 0% switch
 5. =amp= --- MAX97220A to the 3.5 mm jack
 
-*** RX PCB layout
-
-#+CAPTION: RX v1.0 routed PCB layout exported from KiCad, showing front and back copper, component labels, and the board outline.
-[[./docs/images/rx-pcb-layout.png]]
-
 ** Hardware (TX 1.0 KiCad)
 
 1. =pwr_mgmt= --- same USB-C / CP2102C / LM3940 pattern as RX
@@ -308,11 +315,6 @@ Hierarchical sheets, in signal order:
 
 #+CAPTION: TX anti-aliasing RC scratch for the PCM1808 line-in path --- fc from the datasheet, hand algebra for R with a standard C, then the series-R / shunt-C network into the ADC (wrong a few times first).
 [[./concept_sketches/TX_ANTI_ALIASING_RC_VALUES_SCRATCH.jpg]]
-
-*** TX PCB layout
-
-#+CAPTION: TX v1.0 purple PCB, JLCPCB top-side manufacturing preview showing routing and component footprints.
-[[./docs/images/tx-purple-pcb-layout-preview.png]]
 
 *** Firmware I2S map (do not change these GPIOs)
 
