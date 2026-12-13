@@ -30,10 +30,24 @@ renders do not replace mechanical clearance checks.
 
 ** First project --- how this happened
 
-This is my first self-guided embedded systems project. Before late July 2026 I
-had not written C for firmware, had not used ESP-IDF / FreeRTOS, had not read
-audio or RF datasheets for a real build, and had never opened KiCad or laid out
-a PCB. Pretty much everything that led to these boards was learned on the spot.
+This is my first self-guided embedded systems project --- first firmware in C,
+first ESP-IDF / FreeRTOS, first datasheet-driven audio/RF build, first time
+opening KiCad or laying out a PCB. Before late July 2026 I was new to all of it.
+Pretty much everything that led to these boards was learned on the
+spot.
+
+The idea came from working as lead audio for *Arbor Live* (mixing live bands on
+boards like the XR18 / SD16 / Wing Compact). I wanted isolated "Solo" channels
+in my ears without being stuck at the mixer. This pack exists so I can take the
+headphone out (or any 3.5 mm / 1/4" line-out with an adapter), walk the room,
+and still hear high-quality audio at low latency under the conditions I actually
+work in: usually direct line of sight to the mixer, almost always within ~150 ft.
+
+#+CAPTION: RX pack concept sketch v1 --- ESP → DAC → amp block diagram, enclosure layout (antenna, IEM jack, volume pot, switches), and early RC math on the same page.
+[[./concept_sketches/RX_PACK_CONCEPT_SKETCH_V1.jpg]]
+
+#+CAPTION: RX pack concept sketch v2 --- revised enclosure placement notes (antenna, pot, 3.5 mm jack, USB-C, FLT / power) with more filter math in the margins.
+[[./concept_sketches/RX_PACK_CONCEPT_SKETCH_V2.jpg]]
 
 I started on a *breadboard with breakout boards* --- ESP32 modules, PCM5102,
 amp, mess of jumpers --- without knowing if any of it would work. After a lot
@@ -41,11 +55,66 @@ of trial and error (wrong I2S slot formats, muted DAC, power noise, ESP-NOW
 quirks), the breadboard path played audio. That proof is what made transferring
 the design into KiCad worth doing.
 
+#+CAPTION: Early RX breadboard --- ESP32, audio-path breakouts, jumper mess, and U.FL antenna. Proof the pipeline could play audio before KiCad. Wire colors are not conventional (5 V / GND especially): I was building from ENGR40M scraps and whatever came with the PCM / TRRS / ESP kits, same reason the breadboards do not match.
+[[./concept_sketches/RX_BREADBOARD.jpg]]
+
+#+CAPTION: Early TX breadboard --- ESP32 + ADC-side bring-up with alligator clips and antenna. Same scrap-bin stage as the RX: mismatched boards, leftover jumpers, kit leftovers --- not a clean lab kit.
+[[./concept_sketches/TX_BREADBOARD.jpg]]
+
+Scratch pages and breadboard photos live in =concept_sketches/=. They are not
+clean final art --- they are how I actually iterated --- and that is the point.
+FSM drafts and the TX anti-aliasing RC scratch are linked again where those
+topics show up below.
+
 The notes and "common mistakes" section below are the scars from that process.
 
 Capacitor *types* to buy (ceramic vs polarized) by schematic location:
 =docs/capacitor_bom.org=. PCM5102 on the RX is *PLL mode* (=SCK= to GND) with
 I2S data from the ESP --- see that file.
+
+** AI use disclosure
+
+I used AI tools on this project (mainly Cursor, and sometimes Gemini). I want
+that to be explicit, especially because this was my first embedded project of
+this scale and want to be clear this wasn't "vibe coded" especially when I want
+to add this project to my resume.
+
+*What I designed and own.* The architecture and structure of the TX and RX
+firmware are mine: the finite state machine logic, callback functions structure, pairing via
+programmatically generated MAC-based names, packet-size-as-type dispatch, and
+the end-to-end audio pipeline (TRS / line-in → PCM1808 → ESP32 I2S → ESP-NOW →
+ESP32 → PCM5102 → pot / amp → TRS). The same goes for the hardware path choices
+and how the boards are organized. Those decisions were not generated for me and
+dropped in; they came from me working through constraints until the design made
+sense.
+
+*Where AI helped.* AI was useful for bootstrapping and for getting unstuck ---
+ESP-IDF environment setup (=get_idf=, Makefile / CMake friction), introducing
+topics I needed before I could do the next part, keeping documentation updated
+and accurate against the schematics and logs, and --- when I was really stuck ---
+helping generate *isolated* tests and bring-up probes *under my direction*. It
+also caught trivial mistakes I might have missed (wrong nets, forgotten
+checklist items, log inconsistencies) that would have cost real time or a bad
+fab spin. I also used it organize this README and revise some of the redundancy.
+I would dump ideas and use AI to point out my assumptions, challenge my decision
+decisions until I could explicitly and confidently defend them, and have it slowly introduce "trial
+runs" or sample programming exercises for me to learn and sandbox in before
+implementing the concepts myself for here. In terms of the README, I had it
+generate a rough outline based on my desired sections, verify the structure, and
+help me articulate my design philosophy and emphasize why I made the choices I
+did.
+
+*How I used it.* After every suggestion or change, I reviewed it, questioned it
+(repeatedly) until I understood why it was correct or wrong, and only then
+kept it. Direction stayed with me: what to test, what the contract was, and
+whether a change belonged in the design. AI did not replace learning the stack;
+it shortened the time from "I do not know this exists" to "I can reason about
+this myself."
+
+If you are evaluating this to get an idea of my work, I hope you focus on the
+intentional structure in =main/tx.c=, =main/rx.c=, and =main/rig_shared.h=, the
+schematic / layout work, and the written design philosophy below and how this
+project has progressed from first commit to manufactured boards.
 
 ** Timeline (repo + calendar)
 
@@ -127,6 +196,9 @@ how I already think about systems --- events in, one current mode out. Soft
 reconnect (audio-sized frames from a known TX while still pairing) is a
 *deliberate* exception with a named path (=try_soft_reconnect_from_audio=), not
 an accidental fall-through.
+
+#+CAPTION: Hand-drawn TX/RX finite state machine concepts --- boot → idle / pairing → audio, plus an early discovery / callback sketch between the two packs. This is where the mode enums in =tx.c= / =rx.c= started.
+[[./concept_sketches/TX_AND_RX_FINITE_STATE_MACHINE_CONCEPTS.jpg]]
 
 *** Packet *size* is the type tag
 
@@ -210,6 +282,7 @@ main/                  ESP-IDF C firmware (FreeRTOS)
 KiCad/RX_SKETCHES/     RX v1 schematic + routed PCB + jlcpcb/ exports
 KiCad/TX_SKETCHES/     TX v1 schematic + routed PCB + jlcpcb/ exports
 KiCad/Custom_Part_Downloads/  SnapEDA / custom symbols and footprints
+concept_sketches/      Hand sketches + early breadboard photos
 docs/                  Cap BOM, hardware revisions, price notes, bench notes
 #+END_SRC
 
@@ -242,6 +315,9 @@ Hierarchical sheets, in signal order:
 1. =pwr_mgmt= --- same USB-C / CP2102C / LM3940 pattern as RX
 2. =esp_tx= --- ESP32-WROOM-32U + =ANT1=
 3. =adc= --- PCM1808 (I2S slave; MD0/MD1/FMT strapped low) + TRS line-in
+
+#+CAPTION: TX anti-aliasing RC scratch for the PCM1808 line-in path --- fc from the datasheet, hand algebra for R with a standard C, then the series-R / shunt-C network into the ADC (wrong a few times first).
+[[./concept_sketches/TX_ANTI_ALIASING_RC_VALUES_SCRATCH.jpg]]
 
 *** TX PCB layout
 
