@@ -20,9 +20,11 @@ electrical intent for this spin is frozen. There is *no display on this version*
 #+CAPTION: RX v1.0 purple PCBA, populated top-side KiCad render with headphone output and volume control.
 [[./docs/images/rx-purple-pcba-preview.png]]
 
-Both boards use matching top-side KiCad renders: purple solder mask, the same
-camera, lighting, and background, with all board components shown, including
-hand-fitted parts. These are assembly illustrations, not hardware photographs.
+Both boards use matching flat, shadow-free top-side KiCad previews with purple
+solder mask and a plain light-gray background. All board components are shown,
+including the ESP32 modules and hand-fitted RX rotary volume control. Model
+materials are toned down for legibility, not intended as exact finish colors.
+These are assembly illustrations, not hardware photographs.
 The slide switches and USB-UART IC use representative package models; the
 renders do not replace mechanical clearance checks.
 
