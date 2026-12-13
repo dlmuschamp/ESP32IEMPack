@@ -12,6 +12,19 @@ each =jlcpcb/production_files/=). Silk / cosmetic artwork may still change;
 electrical intent for this spin is frozen. There is *no display on this version*
 (a screen is a later idea, not this revision).
 
+** Purple PCBA previews
+
+#+CAPTION: TX v1.0 purple PCB, JLCPCB component-placement render with USB-C power and analog line input.
+[[./docs/images/tx-purple-pcba-preview.png]]
+
+#+CAPTION: RX v1.0 purple PCBA, top-side KiCad render showing the receiver audio path, headphone output, and volume control.
+[[./docs/images/rx-purple-pcba-preview.png]]
+
+These are board renders, not photographs of assembled hardware. The TX image
+is a JLCPCB component-placement preview; the RX image is rendered from its
+KiCad PCB with purple solder mask. Component visibility depends on the available
+3D models and does not indicate assembly status.
+
 ** First project --- how this happened
 
 This is my first self-guided embedded systems project. Before late July 2026 I
@@ -216,11 +229,21 @@ Hierarchical sheets, in signal order:
 4. =vol_ctrl= --- dual-gang log pot + 0% switch
 5. =amp= --- MAX97220A to the 3.5 mm jack
 
+*** RX PCB layout
+
+#+CAPTION: RX v1.0 routed PCB layout exported from KiCad, showing front and back copper, component labels, and the board outline.
+[[./docs/images/rx-pcb-layout.png]]
+
 ** Hardware (TX 1.0 KiCad)
 
 1. =pwr_mgmt= --- same USB-C / CP2102C / LM3940 pattern as RX
 2. =esp_tx= --- ESP32-WROOM-32U + =ANT1=
 3. =adc= --- PCM1808 (I2S slave; MD0/MD1/FMT strapped low) + TRS line-in
+
+*** TX PCB layout
+
+#+CAPTION: TX v1.0 purple PCB, JLCPCB top-side manufacturing preview showing routing and component footprints.
+[[./docs/images/tx-purple-pcb-layout-preview.png]]
 
 *** Firmware I2S map (do not change these GPIOs)
 
