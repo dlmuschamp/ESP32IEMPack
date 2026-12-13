@@ -1,23 +1,78 @@
-*log
+# Logs and recovery files
+*.log
 *restore
+*.tmp
+*.swp
+*.swo
+*~
+.DS_Store
 
-# KiCad local/editor state and caches
+# KiCad local/editor state and caches, not design/project sources
 *.kicad_prl
 *-backups/
 fp-info-cache
 .history/
 ~*.lck
 *.kicad_sch_old
+*.kicad_pcb_old
+*.kicad_sch-bak
+*.kicad_pcb-bak
 
-# ESP-IDF build output
+# Reproducible KiCad validation reports
+*-erc.json
+*-erc.rpt
+*-drc.json
+*-drc.rpt
+
+# ESP-IDF output and machine-specific compiler/cache data
 /build/
 /firmware_out/
+/.cache/
+/compile_commands.json
+sdkconfig.old
+__pycache__/
+*.py[cod]
+.pytest_cache/
+# Keep sdkconfig, .clangd, firmware sources, and CMake files versioned.
 
-# Generated exports of README.org
-README.html
-README.tex
-README.typ
+# Manufacturing history and duplicate loose plots stay local.
+/KiCad/*_SKETCHES/jlcpcb/archive_*/
+/KiCad/*_SKETCHES/jlcpcb/gerber/
+# Keep current jlcpcb/production_files/ BOM, CPL and Gerber ZIPs.
+# Keep jlcpcb/project.db: it stores LCSC selections and assembly settings.
+*.db-wal
+*.db-shm
+*.db-journal
 
-# Local session state
+# Vendor ZIPs duplicate the extracted KiCad libraries and 3D models.
+/KiCad/Custom_Part_Downloads/**/*.zip
+/KiCad/Custom_Part_Downloads/**/how-to-import.htm
+# Multi-CAD download bundles: retain KiCad, 3D geometry and licenses only.
+/KiCad/Custom_Part_Downloads/LIB_*/*/*
+!/KiCad/Custom_Part_Downloads/LIB_*/*/KiCad/
+!/KiCad/Custom_Part_Downloads/LIB_*/*/3D/
+!/KiCad/Custom_Part_Downloads/LIB_*/*/license*
+!/KiCad/Custom_Part_Downloads/LIB_*/*/LICENSE*
+
+# Generated README exports. Keep README.org and its linked photos/previews.
+/README.html
+/README.tex
+/README.typ
+/README.pdf
+/README.aux
+/README.log
+/README.out
+/README.toc
+/README.fls
+/README.fdb_latexmk
+/README.synctex.gz
+/README.tex~
+
+# Local session/authentication state, never project source
 .cursor_session_token
-docs/SESSION_RESUME.txt
+/session-token.txt
+.env
+.env.*
+!.env.example
+!.env.sample
+/docs/SESSION_RESUME.txt
