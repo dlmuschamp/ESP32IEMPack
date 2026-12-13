@@ -14,7 +14,8 @@ electrical intent for this spin is frozen. There is *no display on this version*
 
 ** The boards
 
-#+CAPTION: RX / TX · v1.0
+#+ATTR_HTML: :style display:block;margin-left:auto;margin-right:auto;
+#+ATTR_LATEX: :center t
 [[./docs/images/rx-tx-purple-pcba-preview.png]]
 
 ** First project --- how this happened
