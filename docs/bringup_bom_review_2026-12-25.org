@@ -1,0 +1,198 @@
+#+TITLE: RX/TX v1.0 bring-up and BOM review, 2026-12-25
+
+* Scope and conclusion
+
+Reviewed the checked-in RX and TX schematics, routed PCB pad nets, production
+BOMs, manufacturer pinouts, and active firmware pin assignments. This is a
+static compatibility review, not certification of the assembled boards or a
+promise that audio will work after a boot workaround. The actual factory order,
+substitutions, placement orientation, solder joints, RF performance, and power
+transients have not been independently verified.
+
+*Do not treat the boards as fully validated.* There is a confirmed Q1/Q2
+pin-number mismatch on both designs, another definite BOM value mismatch, and
+a power-switch rating problem. The manual boot workaround remains untested.
+No hardware design or production files were changed by this review.
+
+* Findings requiring action
+
+** Q1 and Q2: base and emitter interchanged, RX and TX
+
+The BOM selects C2146, JSCJ S8050 in SOT-23, marked J3Y. Its manufacturer pinout
+is 1 base, 2 emitter, 3 collector. Both PCB designs instead route pad 1 as
+emitter and pad 2 as base. Collector pad 3 is correct. This is a design/BOM
+compatibility error, not evidence of poor soldering of the ESP32 module.
+
+The observed RTS change at Q1 pad 1 without EN falling is consistent with this
+fault. It does not prove the ESP32 is damaged. Rotation is not a correction:
+the base/emitter connections must actually be exchanged, or a replacement with
+an explicitly verified compatible pinout must be selected.
+
+** C22: 47 nF ordered for a 470 nF schematic value, RX and TX
+
+C53134 is Samsung CL21B473KBCNNNC, 47 nF / 50 V / 0805, not 470 nF.
+The schematic/BOM comment says 0.47 uF. This is a factor-of-ten discrepancy.
+C30 supplies nominal 22 uF on the same 5 V input net, so C22 alone does not
+establish why the ESP32 is silent. Correct the part selection for a future
+order and evaluate the complete regulator input network before reworking it.
+
+** SW4: power path uses a 50 mA switch, RX and TX
+
+C431540, SHOU HAN MSK12C02, has a documented DC 12 V, 50 mA rating. SW4 carries
+the board's supply current, not just a logic enable. This is not an adequately
+rated choice for the ESP32/audio power path. A stable unloaded DC voltage does
+not validate contact heating, voltage drop, or lifetime at operating current.
+SW2/SW3 on RX only switch logic and do not have the same load issue.
+
+Choose a suitably rated power switch or a properly designed electronic load
+switch for the next revision. Any bench workaround must preserve the intended
+5 V rail and avoid backfeeding the USB host. Do not improvise a live bridge.
+
+** LM3940 output stability: not signed off
+
+C23 is specified as C7202, TAJB336K010RNJ, nominal 33 uF, 10 V, +/-10%, with
+1.8 ohm maximum ESR at 100 kHz. TI requires at least 33 uF and an ESR within its
+load-dependent stability region. A nominal 33 uF part with negative tolerance
+alone does not guarantee that minimum. C5 and other parallel capacitors also
+contribute, so the nominal C23 tolerance alone does not prove failure either.
+
+The combined capacitor network needs analysis and load-step/oscilloscope
+verification. A multimeter reading of 3.3 V cannot rule out oscillation or brief
+brownouts. Check regulator temperature and supply droop under real load too.
+The C23 footprint name describes a lower-profile case than this B-case part;
+XY compatibility does not establish enclosure height clearance.
+
+* Other compatibility checks
+
+| Circuit | Result of static review |
+|---------+-------------------------|
+| ESP32 module | 3.3 V, EN, GPIO0 and UART nets consistent with ESP32-WROOM-32U pinout; actual module and hidden solder joints still unverified |
+| CP2102C | QFN24 power, exposed ground, USB, VBUS sensing, reset and UART pin mapping consistent with CP2102C, not older CP2102 pin numbers |
+| UART | ESP32 pad 35 TXD0 to U5 pad 20 RXD; ESP32 pad 34 RXD0 to U5 pad 21 TXD |
+| LM3940 | Input/output/ground including tab mapping correct; stability and thermal margins not validated |
+| RX DAC | C107671 resolves to PCM5102APWR; supply, I2S, PLL operation with SCK grounded, charge pump and control nets consistent |
+| RX headphone amp | MAX97220AETE+T power, pump and signal pin mapping consistent; pin 11 is BIAS, despite misleading SVSS symbol label, and its capacitor to ground is appropriate |
+| RX amp gain | 4.7k feedback / 47k input gives nominal inverting gain -0.1, about -20 dB; this limits maximum level but is not a pinout failure |
+| RX volume control | Custom footprint follows the intended dual-gang pot and switch arrangement; actual fitted part identity, gang operation and switch contacts need measurement |
+| TX ADC | C55513 resolves to PCM1808PWR, compatible with the PCM1808PWG4 symbol/package intent; analog 5 V, digital 3.3 V and slave I2S straps consistent |
+| USB protection | SP0503BAHTG signal/ground mapping consistent |
+| Audio connector | SJ3523SMT sleeve/tip/ring physical mapping consistent with routed footprint |
+| USB connector | C5337088 is HRO TYPE-C-31-M-12A, not the GCT name in the footprint; essential pad arrangement compared, but do not assume mechanically identical parts for future orders |
+
+RX firmware uses BCK GPIO33, LRCK GPIO32, data GPIO25, no external MCLK.
+TX firmware uses BCK GPIO33, LRCK GPIO32, input GPIO35 and MCLK GPIO0 with
+256 fs MCLK and 32-bit stereo slots. These assignments match the routed nets.
+The TX GPIO0 boot wire must be disconnected before running audio because the
+same pin supplies the ADC master clock.
+
+RX XSMT must be high to unmute the DAC, and the volume-pot switch must enable
+the amp. A silent audio test is not by itself proof of another solder fault.
+Do not use IEMs in ears for first audio tests. Start muted and at minimum gain.
+
+* Passive BOM cross-check
+
+The following identifiers were checked for nominal value/package consistency.
+This does not validate every tolerance, DC-bias derating, frequency behavior,
+or the physically installed component. C22 is the definite value mismatch.
+
+| LCSC | Nominal value | Notes |
+|------+---------------+-------|
+| C49678 | 100 nF | 0805 ceramic |
+| C53134 | 47 nF | WRONG for 470 nF C22 |
+| C15850 | 10 uF | 0805 ceramic |
+| C28323 | 1 uF | 0805 ceramic |
+| C28260 | 2.2 nF | 0805 ceramic |
+| C377773 | 2.2 uF | 0805 ceramic |
+| C45783 | 22 uF | 0805 ceramic |
+| C1779 | 4.7 uF | 0805 ceramic |
+| C46653 | 1 nF | TX, 0805 ceramic |
+| C7202 | 33 uF | Tantalum, stability caveat above |
+| C149504 | 100k | 0805 resistor |
+| C17414 | 10k | 0805 resistor |
+| C17513 | 1k | 0805 resistor |
+| C17560 | 22k | 0805 resistor |
+| C17673 | 4.7k | 0805 resistor |
+| C17710 | 470 | 0805 resistor |
+| C17713 | 47k | 0805 resistor |
+| C27834 | 5.1k | USB-C CC resistors, 0805 |
+| C17437 | 120 | TX, 0805 resistor |
+
+* Automated checks and coverage
+
+- RX production BOM: 28 lines, 63 placements. TX: 23 lines, 43 placements.
+- No duplicate designators, missing schematic references, or quantity/count
+  disagreements in either production BOM.
+- BOM omissions are U2, antenna and fiducials, plus RX VR1. U2 and VR1 are
+  user-installed. Physical component identity and factory substitutions remain
+  outside this comparison.
+- Fresh KiCad XML netlist export, ERC and schematic-parity DRC were run for
+  both checked-in designs. This did not regenerate fabrication Gerbers or
+  certify that the manufactured revision exactly matches the working files.
+- ERC: RX five warnings, TX three warnings, no errors. Findings concern custom
+  library resolution, antenna library differences and alternative net names.
+- DRC: neither board reports unconnected items. Each has two barcode visual
+  separation clearance errors. These are not copper short findings.
+- Other DRC warnings cover text thickness, BOM-exclusion settings and a modified
+  U5 footprint. The U5 pad map was separately compared with its datasheet.
+- TX PCB values for C17, C19 and C21 are reference-like strings rather than
+  0.1u; schematic and production BOM specify 0.1u. Fix metadata before another
+  manufacturing export.
+
+DRC is not an independent check of a transistor's manufacturer pin functions.
+A self-consistent but incorrectly numbered symbol can pass connectivity checks.
+
+* Manual boot: limits and conditional plan
+
+Manual boot is a reasonable diagnostic principle, not a demonstrated repair.
+It bypasses the automatic reset sequencing only. It does not resolve SW4,
+regulator dynamics, soldering, damaged parts, or later RF/audio problems.
+
+The previously proposed three wire tails are *not yet an approved live wiring
+procedure*. Board must be unpowered for installation. Before proceeding,
+reconfirm actual PCB pad orientation and ground continuity, then resolve the
+power-path concern and establish the USB control-line state. Because Q1/Q2 are
+miswired, assume they can load EN/GPIO0 until demonstrated otherwise.
+
+Candidate access points in the checked-in RX layout:
+
+| Purpose | Signal pad | Ground reference |
+|---------+------------+------------------|
+| EN/reset | C31 pad 1 | C27 pad 2 |
+| GPIO0/BOOT | R8 pad 2 | C27 pad 2 |
+
+A 1k resistor belongs in series with each separate signal lead, not permanently
+across C31. Insulated, strain-relieved fine wire tails allow large alligator
+clips to be kept away from the PCB. EN and GPIO0 need independently releasable
+connections to ground. Never tie 3.3 V or 5 V directly to ground.
+
+Before pulling signals down, the planned serial session should hold both
+RTS and DTR physically low and measurements should confirm those levels at
+Q1 pad 1 and Q2 pad 1. Only then evaluate whether the miswired transistors are
+inactive. GPIO0 low during reset release requests the ROM downloader. Release
+GPIO0 afterward. A pre-opened serial port and esptool no-reset connection avoid
+undoing that state. First objective is read-only chip identity, not erase/flash.
+Stop if measured EN/GPIO0 levels do not match the intended states.
+
+No controlled manual-boot identity test has succeeded yet. Do not infer ESP32
+health from the USB bridge enumerating, which only proves that bridge is alive.
+
+* Sources
+
+Manufacturer documents, including manufacturer PDFs hosted by the supplier:
+
+- [[https://datasheet.lcsc.com/datasheet/pdf/916f796ed66ea3166350dbd91c9a46f7.pdf][JSCJ S8050 SOT-23 pinout and J3Y marking]].
+- [[https://datasheet.lcsc.com/datasheet/pdf/5162155576bfd231c35aa9a893d25c8c.pdf?productCode=C431540][SHOU HAN MSK12C02 rating and drawing]].
+- [[https://datasheet.lcsc.com/datasheet/pdf/02336ea48ea44ca18c72517dd3cb7b47.pdf?productCode=C53134][Samsung capacitor catalogue]].
+- [[https://item.szlcsc.com/7675.html][Supplier identity for C7202]].
+- [[https://datasheets.kyocera-avx.com/TAJ.pdf][KYOCERA AVX TAJ ratings, tolerances and case dimensions]].
+- [[https://www.ti.com/lit/ds/symlink/lm3940.pdf][TI LM3940, especially output capacitance and ESR requirements]].
+- [[https://www.silabs.com/documents/public/data-sheets/cp2102c-datasheet.pdf][Silicon Labs CP2102C]].
+- [[https://www.ti.com/lit/ds/symlink/pcm5102a.pdf][TI PCM5102A]].
+- [[https://www.ti.com/lit/ds/symlink/pcm1808.pdf][TI PCM1808]].
+- [[https://www.analog.com/media/en/technical-documentation/data-sheets/MAX97220A-MAX97220E.pdf][Analog Devices MAX97220A through MAX97220E]].
+- [[https://documentation.espressif.com/esp32-wroom-32d_esp32-wroom-32u_datasheet_en.pdf][Espressif ESP32-WROOM-32D/32U]].
+- [[https://docs.espressif.com/projects/esptool/en/latest/esp32/advanced-topics/boot-mode-selection.html][Espressif boot-mode selection and active-low RTS/DTR]].
+- [[https://www.mouser.com/datasheet/2/670/ptn09sx-3480045.pdf][CUI PTN09SX mechanical drawings]].
+- [[https://datasheet.lcsc.com/datasheet/pdf/1fd609bcc1fca45e42283d6bfe98b641.pdf?productCode=C4991872][SJ3523SMT connector drawing]].
+- [[https://datasheet.lcsc.com/datasheet/pdf/12a90887c690607bfae27dd23b7920e4.pdf?productCode=C5337088][HRO TYPE-C-31-M-12A drawing]].
+- [[https://datasheet.lcsc.com/datasheet/pdf/8ee1ef8f0a14440f880ad03ad394bc8e.pdf?productCode=C7074][Littelfuse SP0503BAHTG]].

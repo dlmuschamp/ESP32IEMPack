@@ -12,6 +12,12 @@ each =jlcpcb/production_files/=). Silk / cosmetic artwork may still change;
 electrical intent for this spin is frozen. There is *no display on this version*
 (a screen is a later idea, not this revision).
 
+** Bring-up status, December 25, 2026
+
+See [[./docs/bringup_bom_review_2026-12-25.org][the RX/TX design-to-BOM and first-power review]] before testing or
+ordering v1.0 boards. It records the Q1/Q2 pinout mismatch, C22 value mismatch,
+power-switch rating concern, and remaining unverified hardware behavior.
+
 ** The boards
 
 #+ATTR_HTML: :style display:block;margin-left:auto;margin-right:auto;
