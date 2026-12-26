@@ -22,7 +22,9 @@ For the assembled RX Board 1, start with [[./docs/board_1_full_startup_bugs.org]
 It records the bench measurements, corrected pad-identification mistake, unsuccessful
 manual-boot tests, and the newly detached U2 pad-1 ground solder joint.
 *Keep Board 1 unpowered until that joint has been inspected and its repair verified.*
-See also [[./docs/board_1_transistor_pinout.org][the exact Q1/Q2 transistor-versus-PCB pinout explanation]].
+See [[./docs/board_1_transistor_pinout.org][the exact Q1/Q2 transistor-versus-PCB pinout explanation]].
+A plain-text copy of the complete troubleshooting handoff is available as
+[[./docs/board_1_full_startup_bugs.txt][board_1_full_startup_bugs.txt]].
 
 ** The boards
 

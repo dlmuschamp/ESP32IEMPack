@@ -1,0 +1,490 @@
+           __________________________________________________
+
+               BOARD 1 FULL STARTUP BUGS: RX BRING-UP AND
+                          NEXT-SESSION HANDOFF
+           __________________________________________________
+
+
+                               2026-12-25
+
+
+Read this first: stopping condition
+===================================
+
+  *Do not power Board 1 again until the newly detached U2 pad-1 ground
+  solder connection has been inspected, repaired as appropriate, and
+  checked unpowered.* At the end of testing the user reported that the
+  pad-1 solder "just fell off".  This is a report of detached solder,
+  NOT confirmation that the PCB copper pad lifted or that the module is
+  irreparable. Inspect before deciding on a repair.
+
+  This is the first assembled *RX custom PCB*, not an ESP32 development
+  board.  U2 is the hand-soldered ESP32-WROOM-32UE module seen in the
+  photo. Existing project documentation often calls the module
+  WROOM-32U. Confirm the exact marking and corresponding manufacturer
+  pinout before further rework. The other small components were factory
+  assembled; the ESP32 and rotary control were user installed. The TX
+  has not undergone this manual-boot test sequence.
+
+  - No ESP32 chip identity has been obtained and no valid ROM bootloader
+    reply has been received. The board has NOT yet been demonstrated to
+    boot.
+  - No flash write, erase, or RAM flasher-stub upload was performed in
+    this troubleshooting sequence. SYNC commands were sent over UART
+    only.
+  - A verified design-to-transistor pinout mismatch affects RX and TX
+    Q1/Q2.  This is separate from the newly reported ground solder
+    problem.
+  - A good DC voltage or continuity reading does not certify a solder
+    joint, power integrity under load, or functional UART communication.
+  - At shutdown USB had been disconnected for resistance tests. The
+    final host capture recorded a USB/serial disconnect and CLOSED. No
+    diagnostic hold should be assumed active in the next
+    session. Physically confirm power off.
+  - Keep yellow and green temporary grounding branches open and
+    insulated.  The yellow external resistor was explicitly removed late
+    in the session.  Confirm the actual remaining clip/resistor
+    arrangement before reusing it.
+
+
+Dates and how to resume tomorrow
+================================
+
+  The bench session was *December 25, 2026 in America/Los_Angeles
+  (UTC-08:00)*.  It began about 14:19 local and paused about 16:54
+  local. Messages from 00:01 through 00:54 on *December 26 UTC* are
+  still December 25 locally.  "Tomorrow" for this handoff means
+  *December 26, 2026 local time*.
+
+  Repository: `ESP32IEMPack', branch `main'.  Original design review:
+  commit `8aeed3f', [RX/TX bring-up and BOM review].  Detailed
+  transistor explanation: [Q1/Q2 part-versus-footprint mismatch].
+
+  Paste this into a new assistant session:
+
+        Resume Board 1 RX troubleshooting in ESP32IEMPack. Read
+        README.org, docs/board_1_full_startup_bugs.org,
+        docs/board_1_transistor_pinout.org and
+        docs/bringup_bom_review_2026-12-25.org before changing
+        anything. The last blocker is detached solder at U2 pad 1
+        (GND); USB must stay disconnected until inspection and
+        verified repair.  Do not assume the copper pad lifted or
+        the ESP32 died. Both manual pull-down branches use
+        separate 1 kΩ resistors. Prior board-side GPIO0 was 0.3 V
+        while EN was held low, then rose to 1.37 V after EN
+        release. UART SYNC got no valid reply. A prior apparent EN
+        continuity fault was actually probing GND pad 1; correct
+        yellow-to-EN pad 3 continuity measured about 0.7 Ω. Read
+        the complete measurement table and do not blindly repeat
+        powered tests. I have only USB power, a multimeter,
+        jumpers, clips, resistors and soldering tools. Help me
+        verify the ground repair, then diagnose the
+        reset/boot/UART problem in small, measured steps without
+        writing flash until chip identity succeeds.
+
+
+[RX/TX bring-up and BOM review] <file:bringup_bom_review_2026-12-25.org>
+
+[Q1/Q2 part-versus-footprint mismatch]
+<file:board_1_transistor_pinout.org>
+
+
+Bench setup and wire map
+========================
+
+   Item                          Actual setup / constraint                                                                                        
+  ------------------------------------------------------------------------------------------------------------------------------------------------
+   Power                         USB only; earlier rail checks used a spare power bank, later checks used the laptop                              
+   Current-limited bench supply  Not available                                                                                                    
+   Host USB bridge               Silicon Labs CP2102C, VID:PID `10c4:ea64'                                                                        
+   Last Linux device             `/dev/ttyACM0'; discover again, do not assume it persists                                                        
+   Stable device identifier      `/dev/serial/by-id/usb-Silicon_Labs_CP2102C_USB_to_UART_Bridge_Controller_b8bc38230daeef11821dff470ae13212-if00' 
+   UART settings used            115200 baud, 8N1, hardware flow control disabled                                                                 
+   Tools                         Multimeter, insulated jumper wires, alligator clips, resistors, tweezers and soldering tools                     
+   Audio                         Headphones/IEMs should remain unplugged for initial bring-up                                                     
+
+   Color   Board attachment          Grounding branch for a diagnostic test                    
+  ---------------------------------------------------------------------------------------------
+   White   C27 pad 2, GND            Common ground, no series resistor                         
+   Yellow  C31 pad 1, ESP_EN         Yellow -> separate 1 kΩ -> white, independently removable 
+   Green   R8 pad 2, ESP_IO0 / BOOT  Green -> separate 1 kΩ -> white, independently removable  
+   Red     Unused                    Do not repurpose casually as a ground lead                
+
+  The resistors are external series elements in removable grounding
+  branches, NOT permanent shorts across C31 or R8. Measure "board-side"
+  on the signal side of the resistor, relative to
+  white. Before/after-resistor readings are not
+  interchangeable. Insulate exposed conductors and strain-relieve the
+  wires.  Do not replace a resistor with a direct short or a smaller
+  value to force an unexplained voltage down.
+
+  With the module shield facing up and its antenna-connector end at the
+  top, the module's left-side first three pads are *1 GND, 2 3.3 V, 3
+  EN*.  GPIO0 is module pad 25; use the manufacturer top-view drawing to
+  identify it, not an assumed count from the nearest corner. PCB pad,
+  module castellation, and solder fillet are distinct probe locations
+  when a joint is suspect.
+
+
+Findings before the manual-boot workaround
+==========================================
+
+  These are recorded user/host observations, not independent
+  oscilloscope verification. The pad-1 solder detachment was reported
+  later; it is unknown whether this joint was already intermittent
+  during any earlier measurement.
+
+   Check                                Recorded result                                               Interpretation / limit                                                        
+  ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+   Power-bank first power               Steady 5 V input and 3.3 V around LDO                         Encouraging unloaded/DC check only                                            
+   U2 pad 2 supply                      About 3.3 V, including later laptop-powered checks            Voltage present, not proof of ground-joint or dynamic supply health           
+   EN and GPIO0 idle                    Both about 3.3 V                                              Idle levels only                                                              
+   U2 pads 2 to 3, unpowered            10 kΩ both probe directions                                   Earlier 4.8 kΩ was explicitly withdrawn as wrong probing                      
+   UART continuity                      U2 pad 35 -> U5 pad 20 yes; U2 pad 34 -> U5 pad 21 yes        TXD0 -> bridge RXD and RXD0 <- bridge TXD; no full electrical UART validation 
+   UART TX-to-RX resistance             About 10 MΩ                                                   No obvious direct TX/RX short in that check                                   
+   C26 and C27 logic supply             Both stable 3.3 V                                             CP2102C logic supply present                                                  
+   First identity attempt               Serial write timeout                                          No chip identity, nothing flashed                                             
+   Later attempts                       No serial data received                                       Earlier timeout was not the only failure mode                                 
+   Commanded reset while monitoring EN  EN stayed 3.3 V                                               Automatic reset did not pull EN low                                           
+   Q1 pad 1 idle and commanded RTS      About 3.34 V idle, dropped near 0 V during the repeated hold  Bridge control reaches the transistor's routed pad 1                          
+   Q1 pad 2 during the reset command    About 3.33 V, remained high                                   Record by pad NUMBER; schematic B/E labels conflict with actual part          
+   Q1 pad 2 -> R7 pad 2                 About 0.4 Ω                                                   Routed connection present in this check                                       
+   R7 across pads                       10 kΩ                                                         Consistent with intended resistor                                             
+   Q1 pad 3 -> C31 EN end               Reported "4/10 ohm" (0.4 Ω as written)                        Connection present in that check                                              
+   Q1 diode mode, red 1 / black 3       0.695 V                                                       In-circuit result, not isolated transistor identification                     
+   Q1 diode mode, red 3 / black 1       OL                                                            Same limitation                                                               
+   Q1 diode mode, red 2 / black 3       1.751 V                                                       Same limitation                                                               
+   Q1 diode mode, red 3 / black 2       OL                                                            Same limitation                                                               
+   Q1/Q2 top marking                    J3Y reported                                                  Compatible with ordered S8050, not proof of a different factory part          
+
+
+Manual-boot tests and corrections, in order
+===========================================
+
+  Host scripts asserted `RTS=True' and `DTR=True' with pyserial,
+  requesting physically LOW active-low control outputs. Actual Q1 pad 1
+  and Q2 pad 1 voltages were checked after reconnects, rather than
+  trusting software state.  There may be open/close glitches. Closing
+  the port or unplugging USB ends the verified state. Use one owner for
+  the serial port and re-establish the state before further
+  diagnosis. Do not reuse an old task ID as proof of a live hold.
+
+   Order  Configuration or action                                                Result                                                                                               
+  ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+       1  All power off, installed wire/resistor checks                          User said the readings matched and connections were secure                                           
+       2  USB connected, both grounding branches open; control outputs held low  Q1 pad 1 and Q2 pad 1 both 0 V                                                                       
+       3  Both grounding branches open                                           Yellow EN and green BOOT both 3.3 V                                                                  
+       4  Green grounded through 1 kΩ, yellow open                               Board-side green measured 1.37 V; not a guaranteed logic LOW                                         
+       5  Green branch opened again                                              Green returned to 3.3 V                                                                              
+       6  USB unplugged; isolated green resistor                                 1 kΩ                                                                                                 
+       7  R8 in-circuit resistance probing                                       Initially OL / angle-dependent ~5 kΩ, later about 11 kΩ; do not treat the first contacts as reliable 
+       8  Complete green -> 1 kΩ -> white branch, unpowered                      Settled near 1 kΩ                                                                                    
+       9  USB reconnected; both control pads checked                             Both Q1/Q2 pad 1 near 0 V                                                                            
+      10  Yellow grounded through its 1 kΩ; green open                           Board-side yellow EN 0.3 V                                                                           
+      11  Yellow still held low; green also grounded through its own 1 kΩ        Board-side green 0.3 V                                                                               
+      12  Yellow released, green branch still connected                          Yellow 3.3 V; board-side green rose to 1.37 V                                                        
+      13  Green branch disconnected, yellow open                                 Three UART ROM SYNC attempts, 0 received bytes; original capture resumed                             
+      14  USB unplugged; green-to-module pad 25 continuity                       User confirmed continuity, did not supply a numeric resistance                                       
+      15  Yellow-to-supposed U2 pad 3                                            Initially 15-16 kΩ depending on including the resistor, then 14.8 kΩ without it                      
+      16  Yellow-to-C31 tests                                                    Yellow to C31 EN end 0 Ω; yellow to GND about 14.87 kΩ                                               
+      17  Pad-identification correction                                          User had actually measured module pad 1 GND, NOT EN pad 3                                            
+      18  Yellow to correctly identified module EN pad 3                         About 0.7 Ω; previous supposed open/high-resistance EN finding withdrawn                             
+      19  USB reconnected, grounding branches open, new serial owner             Q1/Q2 pad 1 both 0 V                                                                                 
+      20  Yellow grounded through 1 kΩ, green open                               Board-side yellow reported 0 V                                                                       
+      21  Both yellow and green grounded through separate 1 kΩ branches          Board-side green 0.3 V                                                                               
+      22  Yellow released; green left grounded; same serial port retained        One RX byte 0xFF; esptool ROM SYNC returned "No serial data received"                                
+      23  Green branch opened; yellow open and external yellow resistor removed  Bare yellow to white steady 3.3 V; module pad 2 steady 3.3 V                                         
+      24  Direct powered probe on module pad 3                                   User reported rises to about 3 V then falls while probing; no settled minimum supplied               
+      25  USB unplugged; yellow to module pad-3 castellation                     User reported "4/10 ohm" (0.4 Ω as written); repeat after repair                                     
+      26  Same final user update                                                 Pad-1 solder "just fell off"; testing stopped for the day                                            
+
+  The 1.37 V reading is on the *board side* of the BOOT resistor
+  relative to white, not a measurement across the resistor. Do not
+  dismiss it as merely the wrong side of a healthy divider. Its
+  repeatable dependence on EN state is an observation, not a diagnosed
+  cause. We have not established whether it arises from GPIO behavior,
+  remaining transistor loading, grounding, probe contact, a bridge,
+  damaged circuitry, or another board issue.
+
+  At 3.3 V, the cited ESP32-family input-low limit of 0.25 x VDD is
+  about 0.825 V. The measured 1.37 V is not a guaranteed LOW. Observing
+  0.3 V while reset is held does NOT prove GPIO0 remains a valid strap
+  level through reset release. Refer to the exact module/chip datasheet
+  and boot timing before making stronger conclusions.
+
+  The lone 0xFF is not a decoded boot message, a valid SYNC reply, or
+  evidence that the ESP32 firmware is running. The measured low reset
+  and boot levels were not sufficient to establish a successful ROM
+  downloader entry.
+
+
+Host evidence and what was not changed
+======================================
+
+  The last persistent capture retained the same pyserial port for
+  capture and esptool ROM synchronization, avoiding a serial-owner
+  handoff for that attempt.  Its relevant output was:
+
+  ,----
+  | OPEN /dev/ttyACM0. RTS/DTR asserted, expected physically LOW.
+  | RX b'\xff'
+  | SYNC requested on SAME open port. No reset.
+  | SYNC/IDENTITY RESULT FatalError No serial data received.
+  | USB/serial hold ended: device reports readiness to read but returned no data
+  |   (device disconnected or multiple access on port?)
+  | CLOSED: control levels no longer assured.
+  `----
+
+  Earlier manual packet SYNC attempts produced:
+
+  ,----
+  | SYNC attempt 1: total received 0 bytes
+  | SYNC attempt 2: total received 0 bytes
+  | SYNC attempt 3: total received 0 bytes
+  | No reset ioctls, baud changes, flash writes, flash erase, or stub upload performed.
+  `----
+
+  No transistor rework, power-switch bypass, regulator modification,
+  firmware change, or fabrication-file change was made by these
+  tests. The user added the three temporary wire tails. This
+  documentation change does not repair hardware and does not declare the
+  design ready for regular operation.
+
+
+Q1/Q2 and other outstanding design issues
+=========================================
+
+  The short answer to "the transistors do not match the BOM" needs
+  precision: the ordered BOM transistor and its reported marking can be
+  correct while the *schematic symbol/PCB pin assignment is incompatible
+  with that transistor*.  For ordered C2146 / JSCJ S8050 / J3Y, the
+  manufacturer's pin 1 is BASE and pin 2 is EMITTER. The routed design
+  treats pin 1 as EMITTER and pin 2 as BASE.  Pin 3 COLLECTOR
+  agrees. Both RX and TX inherit this mismatch. It is not yet evidence
+  that the assembly vendor fitted an unlisted transistor.
+
+  See [the pin-by-pin explanation and repair decision points].  Do not
+  rotate the transistor or indiscriminately swap external RTS/DTR leads
+  as a presumed fix. Do not blindly replicate this RX workaround on TX:
+  TX GPIO0 is also the ADC master-clock output and its grounding branch
+  must not remain connected in normal audio operation.
+
+  Other findings already documented in [the full BOM review]:
+
+  - C22 intended 470 nF, ordered C53134 is 47 nF. Other input
+    capacitance exists; this mismatch alone is not a demonstrated cause
+    of no boot.
+  - SW4 C431540 has a 50 mA contact rating but carries board supply
+    current.  Earlier stable rail readings do not resolve this design
+    rating concern.  Brief past tests do not prove switch damage
+    either. No bypass is authorized by this document. Plan a correctly
+    rated solution before normal operation.
+  - LM3940 output capacitance/ESR and transient stability remain
+    unsigned-off.  A multimeter cannot exclude oscillation or brief
+    brownouts.
+  - UART pad mapping and audio IC compatibility were statically
+    reviewed, but physical soldering, actual substitutions, radio and
+    audio remain unverified.
+  - No reason has been established to replace the ESP32 yet.
+
+
+[the pin-by-pin explanation and repair decision points]
+<file:board_1_transistor_pinout.org>
+
+[the full BOM review] <file:bringup_bom_review_2026-12-25.org>
+
+
+Next bench session: ordered plan and gates
+==========================================
+
+1. Inspect and repair the newly detached ground joint, UNPOWERED
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  - [ ] Disconnect USB, power bank and any other power. Leave both
+    pull-down branches open. Photograph the module's upper-left GND
+    / 3V3 / EN pads before touching up anything, ideally top-down
+    and oblique with good light.
+  - [ ] Establish what "fell off" means: detached solder bead/fillet,
+    module termination problem, or lifted/missing PCB copper. Do not
+    assume these require the same repair. Stop pulling on wires or
+    mechanically probing a loose pad. If copper is damaged, trace
+    connectivity before planning a bodge.
+  - [ ] Inspect U2 pad 1, adjacent pad 2 supply, and pad 3 EN for a cold
+    joint, bridge, loose termination, contamination or damaged
+    trace. Inspect remaining module ground joints too. White
+    continuity to board ground does not prove the module ground
+    connection itself is sound.
+  - [ ] Repair the identified joint using a controlled method suitable
+    for the actual damage. Do not blindly reflow the whole module or
+    heat repeatedly without diagnosing the failed joint. No exact
+    repair method is prescribed until the condition is visible.
+  - [ ] Check the repaired module ground metal to a known board ground
+    and to white. Record numerical resistance and probe-lead
+    baseline, not just a beep.  Repeat with light contact only and
+    confirm a stable low-resistance result.
+  - [ ] Recheck module pad 2 to ground for an obvious short, pad 2 to
+    pad 3 against the prior ~10 kΩ reference, and inspect for
+    adjacent-pad bridges.  In-circuit readings depend on the
+    attached network; do not demand a universal resistance value for
+    the complete supply rail.
+  - [ ] Reconfirm yellow to the actual module pad 3 and green to the
+    actual module pad 25. Use the module pinout drawing and record
+    contact locations.  Reconfirm each external resistor in
+    isolation and each full branch at ~1 kΩ.
+
+  *Gate:* no power until the detached-ground condition is understood,
+  the repair is verified, and no new obvious short is present. If the
+  joint or copper is still loose, continue unpowered inspection instead
+  of boot trials.
+
+
+2. Re-establish power and reset baselines, not a blind repeat
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  - [ ] Reassess SW4's rating and the USB power path before the next
+    brief bench test. Prefer a current-limited supply when
+    available. Do not improvise a live bypass or inject power where
+    it could backfeed the host.
+  - [ ] Both grounding branches open, headphones unplugged. Only after
+    the repair gate passes, perform a brief agreed powered check and
+    stop for unusual heating, smell, supply collapse or repeated USB
+    disconnects.
+  - [ ] Record 5 V input and actual module 3.3 V relative to verified
+    module ground, not only the white board-ground wire. Use safe
+    test points where possible; do not keep forcing probes onto
+    cramped powered pads.
+  - [ ] Open one controlled UART session. No flash writes, erases or
+    stub upload.  Software RTS/DTR assertion is active-low; confirm
+    actual Q1 pad 1 and Q2 pad 1 are low with the meter. Keep a
+    timestamped raw capture.
+  - [ ] Compare EN at C31/yellow with EN at the actual module
+    castellation.  Resolve any persistent discrepancy before more
+    boot attempts.
+
+
+3. Diagnose the remaining boot/UART behavior with measured state changes
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Only after steps 1 and 2 pass:
+
+  - [ ] If repeating the previously tried manual diagnostic, hold EN low
+    through its 1 kΩ branch, confirm EN, then hold GPIO0 low through
+    its own 1 kΩ and confirm it at the actual module. Do not assume
+    the former measurements remain valid after repairing the ground
+    joint.
+  - [ ] Capture UART while releasing only EN. Keep the GPIO0 branch
+    connected initially and record EN, GPIO0 and supply
+    behavior. Use an oscilloscope or logic analyzer if available to
+    see strap timing, EN edges and UART activity; slow DMM readings
+    cannot prove the strap sampling conditions.
+  - [ ] If GPIO0 returns to 1.37 V, or a signal does not follow the
+    requested state, stop repeating the same attempt. Investigate
+    the remaining loading path and grounding. Do not force it with a
+    direct short or smaller resistor.
+  - [ ] Check for a valid ROM response with the same open port and no
+    automatic reset. A single 0xFF is not success. Record complete
+    bytes/errors and actual meter states. Chip description/MAC
+    readout is the first functional goal.
+  - [ ] If boot remains silent, check the other strap-pin connections
+    against Espressif's boot-mode guidance: GPIO2 download-entry
+    requirements, GPIO12 flash-supply selection, and GPIO15 boot-log
+    suppression. Do this by schematic inspection and planned
+    measurements, not blind live grounding of extra pins.
+  - [ ] If still silent after supply/ground/reset/straps are verified,
+    inspect module TXD0 and RXD0 solder and routing, bridge
+    input/output operation, and actual line activity. Continuity
+    alone is not a functional UART test.  A USB-UART loopback must
+    not short actively driven outputs together or back-drive an
+    unpowered chip; plan isolation before attempting one.
+  - [ ] Choose a verified Q1/Q2 repair or isolation strategy if reset
+    circuitry still interferes. Compare actual device pinout, PCB
+    nets and solder access before removing parts or adding
+    bodges. Revalidate automatic reset afterward.
+
+  *Gate:* do not flash until a repeatable valid ROM connection and chip
+  identity exist. If these checks still fail, reassess with evidence
+  before concluding the module is defective. Repairing the detached
+  joint may help, but is not a promise that this is the sole cause.
+
+
+4. Only after reliable identity, move toward firmware and audio
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  - [ ] Save identity/boot logs and document the final working hardware
+    changes.
+  - [ ] Verify correct RX firmware target and pin assignments before
+    flashing.
+  - [ ] Address remaining power-switch/regulator/BOM issues, rather than
+    using a temporary boot success as a full design sign-off.
+  - [ ] Test RX audio at minimum gain with headphones out of ears. DAC
+    XSMT, volume-control amp enable, I2S and RF tests are later
+    stages, not yet passed.
+  - [ ] Apply verified design corrections to RX and TX design/BOM files
+    for a future revision in a separate change. Do not silently
+    alter fabrication history to match this troubleshooting
+    narrative.
+
+
+Photo and session recovery notes
+================================
+
+  [Pre-power temporary-wire photo, reduced-size copy] shows the earlier
+  setup, *before* the pad-1 solder detachment. It cannot document the
+  final damage.  The original remains on the bench machine at
+  `~/Downloads/pulldown_config.jpg'.
+
+  The previous chat failed because that 6144 x 8160 photo exceeded the
+  provider image processing limit: 47,250 patches requested versus
+  30,000 allowed.  Jcode retried the same deterministic invalid-request
+  error, including after model switches. This was a chat image-handling
+  failure, not board evidence.  A 1205 x 1600 copy opened
+  successfully. The original was byte-for-byte checked against its saved
+  attachment and left unchanged. Use smaller photos/crops in the next
+  session, keeping enough detail to identify joints and pad orientation.
+
+  Old Jcode session: `session_chick_1798237064793_39abd91953ca2bae'.
+  Continuation: `session_dog_1798243230563_8a277d2e7247c933'.  The old
+  client window was closed and its saved transcript retained. This Org
+  file is the portable handoff; the next assistant need not have those
+  sessions, local scratch scripts, or still-running background processes
+  to resume.
+
+
+[Pre-power temporary-wire photo, reduced-size copy]
+<file:images/board-1-rx-pulldown-prepower-2026-12-25.jpg>
+
+
+References and evidence boundaries
+==================================
+
+  - [Existing static review and manufacturer source list].
+  - [Transistor-specific local source paths and explanation].
+  - [Espressif ESP32-WROOM-32E/32UE datasheet, confirm actual module
+    variant].
+  - [Espressif ESP32-WROOM-32D/32U datasheet used in earlier review].
+  - [Espressif ROM boot-mode selection and active-low RTS/DTR].
+
+  Measurements above are user-reported DMM readings unless explicitly
+  described as host output. Interpretations are separated from
+  observations. Later pad identification corrections supersede earlier
+  mistaken EN measurements.  The cause of the no-response condition
+  remains unresolved. Today's practical first priority is repairing and
+  verifying the newly detached ground joint, not declaring the boards
+  ruined or promising that a jumper fixes everything.
+
+
+[Existing static review and manufacturer source list]
+<file:bringup_bom_review_2026-12-25.org>
+
+[Transistor-specific local source paths and explanation]
+<file:board_1_transistor_pinout.org>
+
+[Espressif ESP32-WROOM-32E/32UE datasheet, confirm actual module
+variant]
+<https://documentation.espressif.com/esp32-wroom-32e_esp32-wroom-32ue_datasheet_en.pdf>
+
+[Espressif ESP32-WROOM-32D/32U datasheet used in earlier review]
+<https://documentation.espressif.com/esp32-wroom-32d_esp32-wroom-32u_datasheet_en.pdf>
+
+[Espressif ROM boot-mode selection and active-low RTS/DTR]
+<https://docs.espressif.com/projects/esptool/en/latest/esp32/advanced-topics/boot-mode-selection.html>
