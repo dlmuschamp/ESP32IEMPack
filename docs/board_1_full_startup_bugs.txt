@@ -18,7 +18,7 @@ Read this first: stopping condition
   NOT confirmation that the PCB copper pad lifted or that the module is
   irreparable. Inspect before deciding on a repair.
 
-  This is the first assembled *RX custom PCB*, not an ESP32 development
+  This is the first assembled RX custom PCB, not an ESP32 development
   board.  U2 is the hand-soldered ESP32-WROOM-32UE module seen in the
   photo. Existing project documentation often calls the module
   WROOM-32U. Confirm the exact marking and corresponding manufacturer
@@ -52,12 +52,12 @@ Dates and how to resume tomorrow
 
   The bench session was *December 25, 2026 in America/Los_Angeles
   (UTC-08:00)*.  It began about 14:19 local and paused about 16:54
-  local. Messages from 00:01 through 00:54 on *December 26 UTC* are
+  local. Messages from 00:01 through 00:54 on December 26 UTC are
   still December 25 locally.  "Tomorrow" for this handoff means
-  *December 26, 2026 local time*.
+  December 26, 2026 local time.
 
-  Repository: `ESP32IEMPack', branch `main'.  Original design review:
-  commit `8aeed3f', [RX/TX bring-up and BOM review].  Detailed
+  Repository: ESP32IEMPack, branch main.  Original design review:
+  commit 8aeed3f, [RX/TX bring-up and BOM review].  Detailed
   transistor explanation: [Q1/Q2 part-versus-footprint mismatch].
 
   Paste this into a new assistant session:
@@ -92,23 +92,23 @@ Dates and how to resume tomorrow
 Bench setup and wire map
 ========================
 
-   Item                          Actual setup / constraint                                                                                        
+   Item                          Actual setup / constraint
   ------------------------------------------------------------------------------------------------------------------------------------------------
-   Power                         USB only; earlier rail checks used a spare power bank, later checks used the laptop                              
-   Current-limited bench supply  Not available                                                                                                    
-   Host USB bridge               Silicon Labs CP2102C, VID:PID `10c4:ea64'                                                                        
-   Last Linux device             `/dev/ttyACM0'; discover again, do not assume it persists                                                        
-   Stable device identifier      `/dev/serial/by-id/usb-Silicon_Labs_CP2102C_USB_to_UART_Bridge_Controller_b8bc38230daeef11821dff470ae13212-if00' 
-   UART settings used            115200 baud, 8N1, hardware flow control disabled                                                                 
-   Tools                         Multimeter, insulated jumper wires, alligator clips, resistors, tweezers and soldering tools                     
-   Audio                         Headphones/IEMs should remain unplugged for initial bring-up                                                     
+   Power                         USB only; earlier rail checks used a spare power bank, later checks used the laptop
+   Current-limited bench supply  Not available
+   Host USB bridge               Silicon Labs CP2102C, VID:PID 10c4:ea64
+   Last Linux device             /dev/ttyACM0; discover again, do not assume it persists
+   Stable device identifier      /dev/serial/by-id/usb-Silicon_Labs_CP2102C_USB_to_UART_Bridge_Controller_b8bc38230daeef11821dff470ae13212-if00
+   UART settings used            115200 baud, 8N1, hardware flow control disabled
+   Tools                         Multimeter, insulated jumper wires, alligator clips, resistors, tweezers and soldering tools
+   Audio                         Headphones/IEMs should remain unplugged for initial bring-up
 
-   Color   Board attachment          Grounding branch for a diagnostic test                    
+   Color   Board attachment          Grounding branch for a diagnostic test
   ---------------------------------------------------------------------------------------------
-   White   C27 pad 2, GND            Common ground, no series resistor                         
-   Yellow  C31 pad 1, ESP_EN         Yellow -> separate 1 kΩ -> white, independently removable 
-   Green   R8 pad 2, ESP_IO0 / BOOT  Green -> separate 1 kΩ -> white, independently removable  
-   Red     Unused                    Do not repurpose casually as a ground lead                
+   White   C27 pad 2, GND            Common ground, no series resistor
+   Yellow  C31 pad 1, ESP_EN         Yellow -> separate 1 kΩ -> white, independently removable
+   Green   R8 pad 2, ESP_IO0 / BOOT  Green -> separate 1 kΩ -> white, independently removable
+   Red     Unused                    Do not repurpose casually as a ground lead
 
   The resistors are external series elements in removable grounding
   branches, NOT permanent shorts across C31 or R8. Measure "board-side"
@@ -134,34 +134,34 @@ Findings before the manual-boot workaround
   later; it is unknown whether this joint was already intermittent
   during any earlier measurement.
 
-   Check                                Recorded result                                               Interpretation / limit                                                        
+   Check                                Recorded result                                               Interpretation / limit
   ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-   Power-bank first power               Steady 5 V input and 3.3 V around LDO                         Encouraging unloaded/DC check only                                            
-   U2 pad 2 supply                      About 3.3 V, including later laptop-powered checks            Voltage present, not proof of ground-joint or dynamic supply health           
-   EN and GPIO0 idle                    Both about 3.3 V                                              Idle levels only                                                              
-   U2 pads 2 to 3, unpowered            10 kΩ both probe directions                                   Earlier 4.8 kΩ was explicitly withdrawn as wrong probing                      
-   UART continuity                      U2 pad 35 -> U5 pad 20 yes; U2 pad 34 -> U5 pad 21 yes        TXD0 -> bridge RXD and RXD0 <- bridge TXD; no full electrical UART validation 
-   UART TX-to-RX resistance             About 10 MΩ                                                   No obvious direct TX/RX short in that check                                   
-   C26 and C27 logic supply             Both stable 3.3 V                                             CP2102C logic supply present                                                  
-   First identity attempt               Serial write timeout                                          No chip identity, nothing flashed                                             
-   Later attempts                       No serial data received                                       Earlier timeout was not the only failure mode                                 
-   Commanded reset while monitoring EN  EN stayed 3.3 V                                               Automatic reset did not pull EN low                                           
-   Q1 pad 1 idle and commanded RTS      About 3.34 V idle, dropped near 0 V during the repeated hold  Bridge control reaches the transistor's routed pad 1                          
-   Q1 pad 2 during the reset command    About 3.33 V, remained high                                   Record by pad NUMBER; schematic B/E labels conflict with actual part          
-   Q1 pad 2 -> R7 pad 2                 About 0.4 Ω                                                   Routed connection present in this check                                       
-   R7 across pads                       10 kΩ                                                         Consistent with intended resistor                                             
-   Q1 pad 3 -> C31 EN end               Reported "4/10 ohm" (0.4 Ω as written)                        Connection present in that check                                              
-   Q1 diode mode, red 1 / black 3       0.695 V                                                       In-circuit result, not isolated transistor identification                     
-   Q1 diode mode, red 3 / black 1       OL                                                            Same limitation                                                               
-   Q1 diode mode, red 2 / black 3       1.751 V                                                       Same limitation                                                               
-   Q1 diode mode, red 3 / black 2       OL                                                            Same limitation                                                               
-   Q1/Q2 top marking                    J3Y reported                                                  Compatible with ordered S8050, not proof of a different factory part          
+   Power-bank first power               Steady 5 V input and 3.3 V around LDO                         Encouraging unloaded/DC check only
+   U2 pad 2 supply                      About 3.3 V, including later laptop-powered checks            Voltage present, not proof of ground-joint or dynamic supply health
+   EN and GPIO0 idle                    Both about 3.3 V                                              Idle levels only
+   U2 pads 2 to 3, unpowered            10 kΩ both probe directions                                   Earlier 4.8 kΩ was explicitly withdrawn as wrong probing
+   UART continuity                      U2 pad 35 -> U5 pad 20 yes; U2 pad 34 -> U5 pad 21 yes        TXD0 -> bridge RXD and RXD0 <- bridge TXD; no full electrical UART validation
+   UART TX-to-RX resistance             About 10 MΩ                                                   No obvious direct TX/RX short in that check
+   C26 and C27 logic supply             Both stable 3.3 V                                             CP2102C logic supply present
+   First identity attempt               Serial write timeout                                          No chip identity, nothing flashed
+   Later attempts                       No serial data received                                       Earlier timeout was not the only failure mode
+   Commanded reset while monitoring EN  EN stayed 3.3 V                                               Automatic reset did not pull EN low
+   Q1 pad 1 idle and commanded RTS      About 3.34 V idle, dropped near 0 V during the repeated hold  Bridge control reaches the transistor's routed pad 1
+   Q1 pad 2 during the reset command    About 3.33 V, remained high                                   Record by pad NUMBER; schematic B/E labels conflict with actual part
+   Q1 pad 2 -> R7 pad 2                 About 0.4 Ω                                                   Routed connection present in this check
+   R7 across pads                       10 kΩ                                                         Consistent with intended resistor
+   Q1 pad 3 -> C31 EN end               Reported "4/10 ohm" (0.4 Ω as written)                        Connection present in that check
+   Q1 diode mode, red 1 / black 3       0.695 V                                                       In-circuit result, not isolated transistor identification
+   Q1 diode mode, red 3 / black 1       OL                                                            Same limitation
+   Q1 diode mode, red 2 / black 3       1.751 V                                                       Same limitation
+   Q1 diode mode, red 3 / black 2       OL                                                            Same limitation
+   Q1/Q2 top marking                    J3Y reported                                                  Compatible with ordered S8050, not proof of a different factory part
 
 
 Manual-boot tests and corrections, in order
 ===========================================
 
-  Host scripts asserted `RTS=True' and `DTR=True' with pyserial,
+  Host scripts asserted RTS=True and DTR=True with pyserial,
   requesting physically LOW active-low control outputs. Actual Q1 pad 1
   and Q2 pad 1 voltages were checked after reconnects, rather than
   trusting software state.  There may be open/close glitches. Closing
@@ -169,36 +169,36 @@ Manual-boot tests and corrections, in order
   the serial port and re-establish the state before further
   diagnosis. Do not reuse an old task ID as proof of a live hold.
 
-   Order  Configuration or action                                                Result                                                                                               
+   Order  Configuration or action                                                Result
   ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-       1  All power off, installed wire/resistor checks                          User said the readings matched and connections were secure                                           
-       2  USB connected, both grounding branches open; control outputs held low  Q1 pad 1 and Q2 pad 1 both 0 V                                                                       
-       3  Both grounding branches open                                           Yellow EN and green BOOT both 3.3 V                                                                  
-       4  Green grounded through 1 kΩ, yellow open                               Board-side green measured 1.37 V; not a guaranteed logic LOW                                         
-       5  Green branch opened again                                              Green returned to 3.3 V                                                                              
-       6  USB unplugged; isolated green resistor                                 1 kΩ                                                                                                 
-       7  R8 in-circuit resistance probing                                       Initially OL / angle-dependent ~5 kΩ, later about 11 kΩ; do not treat the first contacts as reliable 
-       8  Complete green -> 1 kΩ -> white branch, unpowered                      Settled near 1 kΩ                                                                                    
-       9  USB reconnected; both control pads checked                             Both Q1/Q2 pad 1 near 0 V                                                                            
-      10  Yellow grounded through its 1 kΩ; green open                           Board-side yellow EN 0.3 V                                                                           
-      11  Yellow still held low; green also grounded through its own 1 kΩ        Board-side green 0.3 V                                                                               
-      12  Yellow released, green branch still connected                          Yellow 3.3 V; board-side green rose to 1.37 V                                                        
-      13  Green branch disconnected, yellow open                                 Three UART ROM SYNC attempts, 0 received bytes; original capture resumed                             
-      14  USB unplugged; green-to-module pad 25 continuity                       User confirmed continuity, did not supply a numeric resistance                                       
-      15  Yellow-to-supposed U2 pad 3                                            Initially 15-16 kΩ depending on including the resistor, then 14.8 kΩ without it                      
-      16  Yellow-to-C31 tests                                                    Yellow to C31 EN end 0 Ω; yellow to GND about 14.87 kΩ                                               
-      17  Pad-identification correction                                          User had actually measured module pad 1 GND, NOT EN pad 3                                            
-      18  Yellow to correctly identified module EN pad 3                         About 0.7 Ω; previous supposed open/high-resistance EN finding withdrawn                             
-      19  USB reconnected, grounding branches open, new serial owner             Q1/Q2 pad 1 both 0 V                                                                                 
-      20  Yellow grounded through 1 kΩ, green open                               Board-side yellow reported 0 V                                                                       
-      21  Both yellow and green grounded through separate 1 kΩ branches          Board-side green 0.3 V                                                                               
-      22  Yellow released; green left grounded; same serial port retained        One RX byte 0xFF; esptool ROM SYNC returned "No serial data received"                                
-      23  Green branch opened; yellow open and external yellow resistor removed  Bare yellow to white steady 3.3 V; module pad 2 steady 3.3 V                                         
-      24  Direct powered probe on module pad 3                                   User reported rises to about 3 V then falls while probing; no settled minimum supplied               
-      25  USB unplugged; yellow to module pad-3 castellation                     User reported "4/10 ohm" (0.4 Ω as written); repeat after repair                                     
-      26  Same final user update                                                 Pad-1 solder "just fell off"; testing stopped for the day                                            
+       1  All power off, installed wire/resistor checks                          User said the readings matched and connections were secure
+       2  USB connected, both grounding branches open; control outputs held low  Q1 pad 1 and Q2 pad 1 both 0 V
+       3  Both grounding branches open                                           Yellow EN and green BOOT both 3.3 V
+       4  Green grounded through 1 kΩ, yellow open                               Board-side green measured 1.37 V; not a guaranteed logic LOW
+       5  Green branch opened again                                              Green returned to 3.3 V
+       6  USB unplugged; isolated green resistor                                 1 kΩ
+       7  R8 in-circuit resistance probing                                       Initially OL / angle-dependent ~5 kΩ, later about 11 kΩ; do not treat the first contacts as reliable
+       8  Complete green -> 1 kΩ -> white branch, unpowered                      Settled near 1 kΩ
+       9  USB reconnected; both control pads checked                             Both Q1/Q2 pad 1 near 0 V
+      10  Yellow grounded through its 1 kΩ; green open                           Board-side yellow EN 0.3 V
+      11  Yellow still held low; green also grounded through its own 1 kΩ        Board-side green 0.3 V
+      12  Yellow released, green branch still connected                          Yellow 3.3 V; board-side green rose to 1.37 V
+      13  Green branch disconnected, yellow open                                 Three UART ROM SYNC attempts, 0 received bytes; original capture resumed
+      14  USB unplugged; green-to-module pad 25 continuity                       User confirmed continuity, did not supply a numeric resistance
+      15  Yellow-to-supposed U2 pad 3                                            Initially 15-16 kΩ depending on including the resistor, then 14.8 kΩ without it
+      16  Yellow-to-C31 tests                                                    Yellow to C31 EN end 0 Ω; yellow to GND about 14.87 kΩ
+      17  Pad-identification correction                                          User had actually measured module pad 1 GND, NOT EN pad 3
+      18  Yellow to correctly identified module EN pad 3                         About 0.7 Ω; previous supposed open/high-resistance EN finding withdrawn
+      19  USB reconnected, grounding branches open, new serial owner             Q1/Q2 pad 1 both 0 V
+      20  Yellow grounded through 1 kΩ, green open                               Board-side yellow reported 0 V
+      21  Both yellow and green grounded through separate 1 kΩ branches          Board-side green 0.3 V
+      22  Yellow released; green left grounded; same serial port retained        One RX byte 0xFF; esptool ROM SYNC returned "No serial data received"
+      23  Green branch opened; yellow open and external yellow resistor removed  Bare yellow to white steady 3.3 V; module pad 2 steady 3.3 V
+      24  Direct powered probe on module pad 3                                   User reported rises to about 3 V then falls while probing; no settled minimum supplied
+      25  USB unplugged; yellow to module pad-3 castellation                     User reported "4/10 ohm" (0.4 Ω as written); repeat after repair
+      26  Same final user update                                                 Pad-1 solder "just fell off"; testing stopped for the day
 
-  The 1.37 V reading is on the *board side* of the BOOT resistor
+  The 1.37 V reading is on the board side of the BOOT resistor
   relative to white, not a measurement across the resistor. Do not
   dismiss it as merely the wrong side of a healthy divider. Its
   repeatable dependence on EN state is an observation, not a diagnosed
@@ -332,7 +332,7 @@ Next bench session: ordered plan and gates
     contact locations.  Reconfirm each external resistor in
     isolation and each full branch at ~1 kΩ.
 
-  *Gate:* no power until the detached-ground condition is understood,
+  Gate: no power until the detached-ground condition is understood,
   the repair is verified, and no new obvious short is present. If the
   joint or copper is still loose, continue unpowered inspection instead
   of boot trials.
@@ -401,7 +401,7 @@ Next bench session: ordered plan and gates
     nets and solder access before removing parts or adding
     bodges. Revalidate automatic reset afterward.
 
-  *Gate:* do not flash until a repeatable valid ROM connection and chip
+  Gate: do not flash until a repeatable valid ROM connection and chip
   identity exist. If these checks still fail, reassess with evidence
   before concluding the module is defective. Repairing the detached
   joint may help, but is not a promise that this is the sole cause.
@@ -429,9 +429,9 @@ Photo and session recovery notes
 ================================
 
   [Pre-power temporary-wire photo, reduced-size copy] shows the earlier
-  setup, *before* the pad-1 solder detachment. It cannot document the
+  setup, before the pad-1 solder detachment. It cannot document the
   final damage.  The original remains on the bench machine at
-  `~/Downloads/pulldown_config.jpg'.
+  ~/Downloads/pulldown_config.jpg.
 
   The previous chat failed because that 6144 x 8160 photo exceeded the
   provider image processing limit: 47,250 patches requested versus
@@ -442,8 +442,8 @@ Photo and session recovery notes
   attachment and left unchanged. Use smaller photos/crops in the next
   session, keeping enough detail to identify joints and pad orientation.
 
-  Old Jcode session: `session_chick_1798237064793_39abd91953ca2bae'.
-  Continuation: `session_dog_1798243230563_8a277d2e7247c933'.  The old
+  Old Jcode session: session_chick_1798237064793_39abd91953ca2bae.
+  Continuation: session_dog_1798243230563_8a277d2e7247c933.  The old
   client window was closed and its saved transcript retained. This Org
   file is the portable handoff; the next assistant need not have those
   sessions, local scratch scripts, or still-running background processes
