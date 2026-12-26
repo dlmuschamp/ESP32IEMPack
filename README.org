@@ -18,6 +18,12 @@ See [[./docs/bringup_bom_review_2026-12-25.org][the RX/TX design-to-BOM and firs
 ordering v1.0 boards. It records the Q1/Q2 pinout mismatch, C22 value mismatch,
 power-switch rating concern, and remaining unverified hardware behavior.
 
+For the assembled RX Board 1, start with [[./docs/board_1_full_startup_bugs.org][Board 1 full startup bugs and next-session handoff]].
+It records the bench measurements, corrected pad-identification mistake, unsuccessful
+manual-boot tests, and the newly detached U2 pad-1 ground solder joint.
+*Keep Board 1 unpowered until that joint has been inspected and its repair verified.*
+See also [[./docs/board_1_transistor_pinout.org][the exact Q1/Q2 transistor-versus-PCB pinout explanation]].
+
 ** The boards
 
 #+ATTR_HTML: :style display:block;margin-left:auto;margin-right:auto;

@@ -1,0 +1,195 @@
+#+TITLE: Board 1 RX transistor pinout and RX/TX design-to-part mismatch
+#+DATE: 2026-12-25
+
+* Immediate stop: board 1 RX must remain unpowered
+
+The user reports that solder at board 1 RX module ground pad 1 fell off,
+following measurements at U2 pads 1, 2 and 3. The handoff identifies this as
+U2 pad 1 from that context; verify the actual joint during inspection.
+This is not a verified diagnosis of lifted copper or of the remaining ground
+connections. Do not interpret it as Q1 pad 1: that pad is on RTS, not ground.
+
+*Do not connect USB, external power, or any other possible power source until
+the ground connection has been repaired and the repair verified.* Inspection
+must establish the actual pad identity, copper condition, intended ground
+continuity, and absence of solder bridges or unintended shorts. If the pad or
+trace is damaged, the repair needs a verified ground destination and mechanical
+integrity, not an assumed nearby solder point. This document is not permission
+to power up after an unverified solder touch-up.
+
+* Precise finding: the selected part and design pin numbers disagree
+
+Both checked-in production BOMs select =S8050,"Q1,Q2",SOT-23,C2146,2=.
+The existing review identifies this ordered selection as JSCJ S8050, C2146,
+marked J3Y. The JSCJ manufacturer PDF linked in that review was independently
+reopened for this check. Page 1 identifies J3Y and gives the SOT-23 pin functions
+as 1 base, 2 emitter, 3 collector. See the manufacturer source below.
+
+| Pin / PCB pad number | JSCJ S8050 C2146 function | Cached symbol function | PCB intended function |
+|----------------------+--------------------------+------------------------+-----------------------|
+|                    1 | Base                     | Emitter                | Emitter               |
+|                    2 | Emitter                  | Base                   | Base                  |
+|                    3 | Collector                | Collector              | Collector             |
+
+This applies to *Q1 and Q2 on both RX and TX*. Both schematics cache
+=Transistor_BJT:S8050= with pin 1 emitter, pin 2 base, pin 3 collector, and use the
+=Package_TO_SOT_SMD:SOT-23= footprint. Both PCB files explicitly associate
+pad 1 with =E_1=, pad 2 with =B_2=, and pad 3 with =C_3=.
+The symbol metadata also points at a different manufacturer's S8050 document
+and describes a TO-92 device. That metadata is not a substitute for the
+selected JSCJ SOT-23 manufacturer's pinout. A shared S8050 name does not
+establish interchangeable pin numbering across manufacturers and packages.
+
+*This is a design-to-part incompatibility.* A factory could install the exact
+BOM-selected JSCJ part in its normal numbered footprint position and still
+produce this electrical mismatch. The mismatch is not evidence that the
+factory supplied the wrong transistor or failed to fulfill the BOM. Conversely,
+the local BOM alone does not prove what was ordered, substituted, or installed.
+Actual order records, placement orientation and component identity remain to
+be verified. A J3Y marking by itself is not complete provenance verification.
+
+* Verified schematic and PCB net mapping
+
+Fresh schematic XML netlists were exported to standard output from each root
+schematic. The cached symbol definitions and corresponding PCB footprint pad
+nets were separately parsed. This checks local design connectivity without
+modifying design or production files. It does not certify the manufactured
+copper or the assembled parts.
+
+The following pad 1 and pad 2 mapping is identical on RX and TX:
+
+| Device | Pad | Local net | Other endpoint / intended role |
+|--------+-----+-----------+--------------------------------|
+| Q1 | 1 | Net-(Q1-E) | U5 pin 19 RTS, also R11 pad 1, intended emitter |
+| Q1 | 2 | Net-(Q1-B) | R7 pad 2, intended base, fed from DTR through R7 |
+| Q2 | 1 | Net-(Q2-E) | U5 pin 23 DTR, also R7 pad 1, intended emitter |
+| Q2 | 2 | Net-(Q2-B) | R11 pad 2, intended base, fed from RTS through R11 |
+
+Collector connections differ in their local net labels:
+
+| Board | Device / pad | PCB and schematic net | Connected function |
+|-------+--------------+-----------------------+--------------------|
+| RX | Q1 / 3 | /ESP Reciever/ESP_EN | U2 pin 3 EN, C31 pad 1, R30 pad 1 |
+| RX | Q2 / 3 | /ESP Reciever/ESP_IO0 | U2 pin 25 IO0, R8 pad 2 |
+| TX | Q1 / 3 | /ESP Transmitter/ESP_EN | U2 pin 3 EN, C31 pad 1, R30 pad 1 |
+| TX | Q2 / 3 | /ADC/SCK | U2 pin 25 IO0, U1 pin 6 SCKI, R8 pad 2 |
+
+The spelling =Reciever= above reproduces the actual local net name.
+U5 pin functions are labeled active-low RTS and DTR in the netlist. Net names
+and pin numbers here identify connectivity, not a guarantee of live voltage
+or of the host serial driver's control-line state.
+
+* Consequences on both boards
+
+With the selected JSCJ part installed pin-for-pad, the actual base receives
+the intended emitter connection, and the actual emitter receives the intended
+base connection through R7 or R11. Collector pad 3 is already correct.
+The intended cross-coupled automatic reset and boot-selection circuit therefore
+cannot be assumed to switch as designed.
+
+- RX: Q1 can fail to control EN as intended. Q2 can fail to establish or release
+  GPIO0 as intended. Automatic reset, ROM download entry, or normal boot may
+  fail, and unexpected loading of these nodes must be considered.
+- TX: the same EN and boot-selection risks apply. In addition, Q2 collector is
+  on the shared GPIO0 / ADC SCKI net. The existing bring-up review identifies
+  GPIO0 as the TX firmware's ADC master-clock output. Loading that net can
+  therefore matter after boot as well as during download entry. A manual
+  boot wire left on this net would not be an acceptable audio-running state.
+
+These are consequences of the verified connectivity, not measurements of
+this board's transistor conduction, damage, ESP32 health, or audio performance.
+The previously reported RTS movement without EN falling is consistent with
+the mismatch but does not uniquely prove it caused every symptom. USB bridge
+enumeration is not proof that the ESP32 or reset network is healthy.
+
+* Why rotation is not a fix
+
+The required correction exchanges only connections 1 and 2 while preserving
+connection 3. Ordinary in-plane rotation of an SOT-23 part on its existing
+three-pad footprint cannot do that while keeping all three leads on their
+proper lands. A 180-degree turn also displaces the collector lead from its
+correct land. Do not infer a repair orientation from a package photograph,
+text direction, or an unverified top-view versus bottom-view drawing.
+
+* Conditional repair choices, not solder instructions
+
+No repair is authorized solely by this document. First identify the actual
+fitted transistor and its manufacturer pinout, establish the physical pad
+numbering and package viewing direction, and verify the board's unpowered
+connectivity against the sources below. Resolve the reported ground-pad
+problem before any powered diagnosis. Do not cut traces, bridge pads, rotate
+parts, or attach live clips based on guessed orientation.
+
+Depending on those verified facts, qualified rework or a future revision may
+choose among these approaches:
+
+1. Select a replacement NPN whose actual manufacturer datasheet explicitly
+   specifies 1 emitter, 2 base, 3 collector in a mechanically compatible
+   package. Verify electrical ratings and reset-circuit switching suitability,
+   not just its name or marking. No replacement part number is approved here.
+2. Retain the verified JSCJ part but implement an engineered, insulated and
+   mechanically supported remapping that exchanges the two functional
+   connections while retaining collector connectivity. Feasibility depends on
+   the real pads, trace access and damage. This is not an instruction to cross
+   bare leads, bridge adjacent pads, or attempt a blind dead-bug placement.
+3. For a future board revision, correct the symbol-to-selected-part numbering
+   and route the base/emitter nets accordingly. Merely changing labels or
+   simulation metadata will not fix existing copper. Recheck both Q1 and Q2
+   on both boards against the chosen manufacturer's package drawing.
+4. A diagnostic isolation/manual-reset approach would require separately
+   verified isolation of unintended transistor loading, EN/GPIO0 behavior,
+   ground integrity and power-path safety. It is not a proven repair or a
+   bypass authorization. This document supplies no wiring or solder sequence.
+
+Before any subsequent controlled power test, verify the completed repair,
+intended connectivity, no unintended shorts and the other unresolved bring-up
+constraints in the existing review. Correcting Q1/Q2 alone is not board-wide
+power, boot, RF or audio sign-off.
+
+* Sources and scope of verification
+
+** Local sources actually checked
+
+All paths are relative to =/home/luciano/Projects/ESP32IEMPack=.
+
+- =docs/bringup_bom_review_2026-12-25.org=: Q1/Q2 finding, manufacturer link,
+  TX GPIO0 clock use and limits of the earlier bring-up observations.
+- =KiCad/RX_SKETCHES/jlcpcb/production_files/BOM-ESP_32_IEM_RIG_RX_VER_1.0.csv=:
+  Q1/Q2 grouped production selection, line 26.
+- =KiCad/TX_SKETCHES/jlcpcb/production_files/BOM-ESP_32_IEM_RIG_TX_VER_1.0.csv=:
+  Q1/Q2 grouped production selection, line 22.
+- =KiCad/RX_SKETCHES/pwr_mgmt.kicad_sch=: cached S8050 pin functions and Q1/Q2 instances.
+- =KiCad/TX_SKETCHES/pwr_mgmt.kicad_sch=: cached S8050 pin functions and Q1/Q2 instances.
+- =KiCad/RX_SKETCHES/ESP_32_IEM_RIG_RX_VER_1.0.kicad_sch=:
+  root used for fresh hierarchical netlist export to standard output.
+- =KiCad/TX_SKETCHES/ESP_32_IEM_RIG_TX_VER_1.0.kicad_sch=:
+  root used for fresh hierarchical netlist export to standard output.
+- =KiCad/RX_SKETCHES/ESP_32_IEM_RIG_RX_VER_1.0.kicad_pcb=:
+  Q1/Q2 SOT-23 pad numbers, pin functions and assigned routed-board nets.
+- =KiCad/TX_SKETCHES/ESP_32_IEM_RIG_TX_VER_1.0.kicad_pcb=:
+  Q1/Q2 SOT-23 pad numbers, pin functions and assigned routed-board nets.
+
+** Manufacturer reference
+
+- [[https://datasheet.lcsc.com/datasheet/pdf/916f796ed66ea3166350dbd91c9a46f7.pdf][Jiangsu Changjing Electronics (JSCJ), S8050 SOT-23 datasheet, revision 2.0]],
+  page 1: J3Y marking and pins 1 base, 2 emitter, 3 collector. This is the
+  manufacturer PDF hosted by the supplier, already cited by the local review,
+  and reopened during this check. Package drawings are also in this document.
+  The C2146 selection is established by the local BOM and existing review,
+  not by an assertion that the manufacturer PDF itself contains that stock code.
+
+** Remaining uncertainties and explicit limits
+
+- No physical inspection, continuity measurement, transistor test or power test
+  was performed. The ground-pad failure is the user's report.
+- Verify the reported U2 ground joint identity and whether solder, copper,
+  or both detached. No alternate ground solder point is approved here.
+- Purchase/assembly records, substitutions, authenticity, installed orientation
+  and installed part pin mapping have not been independently established.
+- Local PCB pad-net assignments were checked, not every copper segment or a
+  manufactured-board continuity map. Fabricated revision equivalence is unknown.
+- No new ERC/DRC sign-off was performed. Agreement between schematic and PCB
+  would not independently validate a manufacturer's transistor pin functions.
+- No schematic, PCB, BOM, firmware or hardware was changed by this review.
+- See [[file:board_1_full_startup_bugs.org][Board 1 bench results and next-session plan]] for the measured
+  startup symptoms, corrected pad-identification mistake, and repair-first gate.
